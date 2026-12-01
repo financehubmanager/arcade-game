@@ -1,0 +1,104 @@
+// EMBER RING — shots.js
+// One job: staged states for the maker's screenshots (?shot=start|play|surge|end).
+// Each builds a fixed, readable scene from a seed, so the cover shows the game
+// at its best instead of a random frame. Never used during real play.
+
+import { CONFIG } from './config.js';
+
+function placeShade(world, angleDeg, radius, kind) {
+  const angle = (angleDeg * Math.PI) / 180;
+  world.shades.push({
+    angle,
+    radius,
+    kind,
+    speed: 30,
+    drift: 0.3,
+    hp: 1,
+    nearMissed: false,
+    zigPhase: angle,
+  });
+}
+
+function placeEmber(world, angleDeg, radius) {
+  const angle = (angleDeg * Math.PI) / 180;
+  world.embers.push({ angle, radius, drift: 0.1, ttl: 9, value: CONFIG.emberValue });
+}
+
+export function applyShotShot(shot, world, api) {
+  const C = CONFIG;
+  const w = world.wisp;
+  if (shot === 'start') {
+    world.state = 'title';
+    world.score = 0;
+    world.best = 12450;
+    world.lives = 3;
+    world.wave = 1;
+    return;
+  }
+  if (shot === 'play') {
+    world.state = 'playing';
+    world.score = 12450;
+    world.best = 18600;
+    world.lives = 3;
+    world.wave = 3;
+    world.combo = 6;
+    world.comboTimer = 3.5;
+    w.angle = -0.7;
+    w.ring = 1;
+    w.ringRadius = C.rings[1];
+    placeShade(world, 300, 330, 'crawler');
+    placeShade(world, 20, 300, 'darter');
+    placeShade(world, 130, 350, 'crawler');
+    placeShade(world, 200, 280, 'splitter');
+    placeShade(world, 250, 380, 'crawler');
+    placeEmber(world, 330, 200);
+    placeEmber(world, 20, 130);
+    placeEmber(world, 160, 270);
+    placeEmber(world, 90, 200);
+    world.popupTexts.push({ x: 760, y: 300, text: 'NEAR MISS +25', color: C.colors.gold, ttl: 5 });
+    api.startWave(3);
+    world.shadesToSpawn = 4;
+    return;
+  }
+  if (shot === 'surge') {
+    world.state = 'playing';
+    world.score = 18320;
+    world.best = 18600;
+    world.lives = 2;
+    world.wave = 5;
+    world.combo = 10;
+    world.comboTimer = 3.5;
+    w.angle = -1.9;
+    w.ring = 2;
+    w.ringRadius = C.rings[2];
+    w.dashTimer = 0.2;
+    w.dashCooldown = 0.9;
+    w.dashDir = 1;
+    placeShade(world, 250, 300, 'darter');
+    placeShade(world, 290, 330, 'crawler');
+    placeShade(world, 320, 290, 'splitter');
+    placeShade(world, 180, 360, 'crawler');
+    placeShade(world, 90, 320, 'darter');
+    placeShade(world, 40, 380, 'crawler');
+    placeShade(world, 140, 300, 'mini');
+    placeEmber(world, 280, 200);
+    placeEmber(world, 210, 130);
+    placeEmber(world, 120, 270);
+    world.popupTexts.push({ x: 700, y: 260, text: 'DASH SLASH +200', color: C.colors.gold, ttl: 5 });
+    world.popupTexts.push({ x: 880, y: 420, text: '+100', color: C.colors.ember, ttl: 5 });
+    api.startWave(5);
+    world.shadesToSpawn = 9;
+    return;
+  }
+  if (shot === 'end') {
+    world.state = 'gameover';
+    world.score = 18320;
+    world.best = 18600;
+    world.lives = 0;
+    world.wave = 6;
+    world.combo = 0;
+    placeShade(world, 300, 330, 'crawler');
+    placeShade(world, 120, 360, 'darter');
+    return;
+  }
+}
