@@ -1,3 +1,250 @@
+# ADDENDUM v2.2 — EMBER RING (best-arcade-game-20261201-2000)
+
+Tester independen (putaran cepat, FOKUS v2.2 saja). Repo:
+`/home/hatch/workspace/makefun/arcade-game`, commit `249e1c5`
+"EMBER RING v2.2 — victory screen as frame 3, clean cover (C2/C6/C6b)".
+Tugas diterima 2 Des 2026 19:40 WIB; laporan selesai 19:45 WIB, sebelum
+R3 cutoff 21:00 WIB. Kode game TIDAK diubah — hanya diuji dan dilaporkan.
+Driver uji ditulis baru untuk run ini (`/tmp/ember-v22-indep.mjs`,
+`/tmp/ember-v22-f1b.mjs`, `/tmp/ember-v22-vicpersist.mjs`); skrip fixer
+`/tmp/ember-v22-test.mjs` TIDAK dipakai — semua angka di bawah diukur
+sendiri. Laporan v2.1 di bawah ini TIDAK diubah; addendum ini hanya
+menambah verifikasi v2.2.
+
+## Verdict akhir v2.2: LAYAK SUBMIT
+
+Keempat perubahan fixer putaran 3 terverifikasi hidup: layar kemenangan
+kini frame 3 (`3-victory.jpg`, "THE RING ENDURES" + FINAL SCORE 043210 +
+WAVE 10/10 terbaca penuh DAN downscale 768×432), popup "SURGE BURST!"
+tidak lagi menyentuh shade, tidak ada shade terpotong tepi frame, dan
+frame start (sumber C5) sudah dihapus. Victory terbukti lewat permainan
+nyata di headless Chromium (state=victory setelah wave 10, R restart
+terukur 51 ms ke playing/score 0/lives 3/wave 1), dossier deterministik
+byte-identik (sha256 sama persis dengan klaim FIX_REPORT §9.3), dan
+`2-choice.jpg` + `4-end.jpg` byte-identik dengan v2.1 (tanpa regresi).
+**14/14 cek PASS** (satu cek sempat FAIL di run perantara karena artefak
+metodologi tes — lihat "Kejujuran metodologi" — lalu PASS pada run ulang
+yang diperbaiki).
+
+SATU cacat baru ditemukan (C8, live-only): layar kemenangan LIVE
+menampilkan panel pilihan antar wave sebagai "hantu" di belakang overlay
+victory — panel tidak pernah hilang karena `waveState` tetap `'breather'`.
+Ini cacat nyata dan persisten di permainan nyata, TAPI bukan blocker:
+judul + skor akhir + "PRESS R" tetap terbaca penuh di layar live, dan
+yang dilihat juri — `3-victory.jpg` (staged, tanpa panel) — bersih.
+Perbaikan sebaris (`waveState` direset saat victory / panel tidak digambar
+saat `state==='victory'`) akan mengubah `render.js` → dossier ikut berubah
+→ perlu bundle + verifikasi ulang; keputusan ada di koordinator, bukan
+tester. Submit v2.2 apa adanya aman karena artefak yang dinilai juri
+bersih.
+
+## 1. Metode (khusus v2.2)
+
+- Serve: `node serve.ts --port 8091` (repo sendiri), Chromium headless
+  Playwright `chromium-1254` via CDP, viewport 1280×720
+  (`Emulation.setDeviceMetricsOverride`). Driver baru untuk run ini:
+  `/tmp/ember-v22-indep.mjs` (run penuh 14 cek),
+  `/tmp/ember-v22-f1b.mjs` (redo orbit dengan tombol ditahan),
+  `/tmp/ember-v22-vicpersist.mjs` (persistensi C8, +3 dtk).
+  Screenshot live di `/tmp/ember-v22-shots/` (`live-victory.jpg`,
+  `live-victory-plus3s.jpg`, `live-staged-victory.jpg`).
+- Mekanik didorong lewat permainan nyata: ENTER mulai, panah orbit/ganti
+  ring, SPACE dash, R restart — semua lewat tombol keyboard asli.
+  `startWave(10)` + pengosongan shade dipakai HANYA untuk mencapai wave 10
+  — transisi wave-clear → breather → victory tetap berjalan lewat loop
+  game (bukan pemanggilan fungsi transisi).
+- Screenshot repo dibaca visual pada 1280×720 penuh DAN hasil downscale
+  PIL ke 768×432 (ukuran contact sheet juri).
+
+## 2. Hasil tiap tes v2.2
+
+### V1 — Victory (staged + live): PASS (7/7)
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| V1a staged victory state | PASS | `state=victory score=43210 best=43210 wave=10 wavesCleared=10 lives=2 flame=100 embers=73` |
+| V1b objektif 36/36 | PASS | `objective.done=true progress=36/36` |
+| V1c flame line | PASS | `"The ring endures — dawn breaks!"` |
+| V1d shades left 0 | PASS | `shadesLeft=0` (shadesToSpawn + shades) |
+| V1e live victory wave 10 | PASS | loop game nyata: `state=victory wavesCleared=10`, flame line benar |
+| V1f R restart dari victory | PASS | **51 ms** terukur (poll 40 ms) → `state=playing score=0 lives=3 wave=1` |
+| V1g layar victory live ter-render | PASS | shot `live-victory.jpg`: "THE RING ENDURES" + FINAL SCORE + WAVE 10/10 terlihat (dengan catatan C8) |
+
+### V2 — C2 popup "SURGE BURST!": PASS (2/2)
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| V2a posisi popup | PASS | `popupTexts` live: `{x: 840, y: 420}` (was 880) |
+| V2b celah ke shade | PASS | visual penuh + downscale: "!" berakhir ≈x 900 (teks center-aligned, font 800 17px, setengah-lebar ≈60 px); badan shade terdekat (10° r310, tepi kiri 927,7) berjarak ≈28 px — celah jelas, tidak ada sentuhan |
+
+### V3 — C6 + C6b geometri shade vs tepi: PASS (dengan catatan sub-piksel)
+
+Dihitung dari `shots.js` (17 shade, pusat arena 640,360;
+`shadeRadius 16`, `miniShadeRadius 10`, denyut spike maks 1,1×):
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| V3a 17/17 di dalam frame (radius nominal) | PASS | live `clippedNominal=0 of 17`; hitung manual: semua kotak badan di dalam 1280×720 |
+| V3b C6b tepi atas | PASS | shade 275° r335 (mini): pusat (669,2; 26,3), tepi atas 15,3 — utuh |
+| V3c C6 tepi bawah | PASS | shade 75° r355 (darter): pusat (731,9; 702,9), tepi bawah 718,9 pada denyut 1,0× — utuh di frame yang di-ship; shade 90° r320 tepi bawah 697,6; 120° r360 tepi bawah 689,4 |
+
+Catatan jujur (BUKAN cacat): pada denyut spike MAKSIMUM 1,1×, shade 75°
+menyentuh y=720,5 — lebih 0,5 px dari tepi bawah. Di frame JPG yang
+di-ship, sprite itu tampak utuh (denyut saat capture < maks, dan 0,5 px
+tidak terlihat). Klaim fixer "badan berakhir y≈719" benar pada denyut
+1,0× (702,9+16=718,9). Tidak ada tindakan yang dibutuhkan.
+
+### V4 — C5 baris kontrol vs glow api: PASS
+
+Tidak ada baris kontrol di frame mana pun yang tersisa: `3-start.jpg`
+sudah dihapus dari disk (git: deleted) dan `shots.json` kini menunjuk
+`3-victory.jpg`; frame victory/choice/end/surge tidak memuat baris
+kontrol — diverifikasi visual keempat screenshot penuh.
+
+### V5 — Dossier: PASS (5/5)
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| V5a regenerasi 2× identik | PASS | sha256 `c9d066bd4d52b67e08788a17ddc8081e33e0fe036aeccf61c668ad39cbc4bec4` — **sama persis dengan klaim FIX_REPORT §9.3** (387.928 byte) |
+| V5b diff output kosong | PASS | `diff -r` out1 vs out2 kosong; `diff -r` out1/screenshots vs disk kosong |
+| V5c 4 gambar, cover index 0 | PASS | `cover: 0`, images: 1-surge b454b309…, 2-choice f54e88f4…, 3-victory 16fe14ad…, 4-end 91d6324b… — keempat sha cocok dengan file di disk |
+| V5d teks menyebut victory | PASS | "victory" 13× di dossier text; "THE RING ENDURES" 1× harfiah (+3× sebagai `RING ENDURES` di outline lain) |
+| V5e screenshot 1280×720 | PASS | keempat file 1280×720 (PIL + `file`): 1-surge 63.832 B, 2-choice 73.132 B, 3-victory 53.381 B, 4-end 53.107 B — semua ≤256 KiB |
+
+### V6 — Regresi (FEED-vs-BANK, death reason, HUD): PASS (4/4)
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| V6a 2-choice byte-identik v2.1 | PASS | sha256 `f54e88f4015815f4852dc2c5679bbaf39011fd242dfa1b9f75e3dd6d9b0715fc` = blob `69d20c9` (git diff: tidak ada perubahan) |
+| V6b 4-end byte-identik v2.1 | PASS | sha256 `91d6324b5e5ebc19e434c8375bf5299ab64b428796d1cdc7a5f5444b38373a10` = blob `69d20c9` |
+| V6c panel FEED-vs-BANK + death reason | PASS | visual: 2-choice menampilkan [1] FEED THE FLAME −500 pts → +1 LIFE vs [2] BANK IT + countdown; 4-end menampilkan `"A shade caught your wisp!"` emas-miring + FINAL SCORE 018320 |
+| V6d HUD terbaca di semua screenshot | PASS | skor atas-tengah, lives kiri-atas, WAVE n/10 + dot kanan-atas di keempat frame (penuh + 768×432); staged end live: `state=gameover reason="A shade caught your wisp!" score=18320 wave=6` |
+
+### V7 — Live play + console: PASS (4/4 setelah 1 redo)
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| V7a ENTER → playing | PASS | `state=playing wave=1 lives=3` |
+| V7b orbit merespons | PASS (redo) | tombol ditahan 800 ms: angle −1,57 → +0,51, pos (640,160) → (814,6; 457,5) |
+| V7c ganti ring | PASS | ring 1 → 0 (ArrowUp) |
+| V7d dash se-frame + 0 console error | PASS | `dashTimer=0,02` 200 ms setelah SPACE; 0 `Log.entryAdded error` + 0 `Runtime.exceptionThrown` + 0 `consoleAPI error` sepanjang run penuh |
+
+## 3. Penilaian visual — contact sheet 768×432
+
+**(a) `3-victory.jpg` — judul + skor akhir + wave terbaca: YA.**
+"THE RING ENDURES", "ALL 10 WAVES CLEARED · EMBERS 73", "FINAL SCORE
+043210", "WAVE 10/10" + 10 dot emas, "SHADES LEFT: 0", "OBJECTIVE DONE
++250", "PRESS R TO PLAY AGAIN", garis flame — semuanya terbaca tanpa
+memperbesar. Gap k1 terbesar v2/v2.1 (tidak ada bukti visual game bisa
+tamat) kini TERTUTUP.
+
+**(b) `1-surge.jpg` — cover bersih: YA (C2, C6, C6b TERTUTUP).**
+"SURGE BURST!" tidak menyentuh shade di kanan; tidak satu pun shade
+terpotong tepi (bawah-tengah utuh, atas utuh). Skor 052480, COMBO x5.0,
+EMBERS 47, WAVE 5/10 + dot, SHADES LEFT: 26, OBJECTIVE 6/9, SURGE READY,
+DASH SLASH +500, garis flame — semuanya terbaca pada 768×432.
+
+**(c) `2-choice.jpg` + `4-end.jpg` — tanpa perubahan: YA.**
+Byte-identik v2.1; panel pilihan dan alasan kematian tetap terbaca penuh
+pada 768×432 (verifikasi visual ulang run ini).
+
+## 4. Daftar cacat v2.2
+
+### C8 — MINOR (baru, live-only): panel pilihan "hantu" di belakang layar kemenangan live
+- **Isi:** setelah wave 10 lolos, game masuk `breather` 6 detik (panel
+  pilihan tampil), lalu `state='victory'` saat timer habis — TAPI
+  `waveState` tetap `'breather'` (tidak pernah direset). `drawHud` menggambar
+  panel pilihan setiap kali `waveState==='breather'`, dan `render()` untuk
+  `state==='victory'` memanggil `drawHud` DULU baru `drawVictory` — jadi
+  panel tampil di bawah overlay victory (alpha 0,72) dan teksnya
+  bertabrakan: "THE RING ENDURES" menimpa judul panel "WAVE 10 CLEARED!",
+  "ALL 10 WAVES CLEARED · EMBERS …" menimpa "The flame offers a choice…",
+  "FINAL SCORE" menimpa kotak [2], skor akhir menimpa footer "Next wave
+  in 5s…". HUD kanan-atas juga tetap menampilkan "CHOOSE — NEXT WAVE…"
+  yang sudah basi.
+- **Bukti:** `live-victory.jpg` + `live-victory-plus3s.jpg` (3 detik
+  kemudian, masih sama — PERSISTEN, bukan satu frame transisi);
+  state 3 detik setelah victory: `{state:'victory', waveState:'breather',
+  waveTimer:-0.016}`. Akar di kode: `world.js:322` set breather,
+  `world.js:380-383` set victory tanpa menyentuh `waveState`;
+  `render.js:395` gambar panel bila breather, `render.js:532` victory =
+  `drawHud` + `drawVictory`.
+- **Reproduksi:** main sampai wave 10 lolos (atau `startWave(10)` +
+  kosongkan shade) → tunggu breather 6 detik habis → layar victory
+  menampilkan panel hantu di belakangnya, selamanya sampai R ditekan.
+- **Dampak:** layar kemenangan LIVE tetap terbaca (judul 64 px emas,
+  skor akhir 72 px, "PRESS R" semua legibel di atas panel hantu), dan
+  screenshot submit `3-victory.jpg` TIDAK terkena (staged shot tidak
+  melewati breather, `waveState='fight'`). Bukan pemblokir submit.
+- **Saran:** satu baris — reset `waveState='fight'` saat victory
+  (`world.js:380`), atau lewati panel bila `state==='victory'`
+  (`render.js:395`). Perlu bundle + verifikasi ulang karena `render.js`/
+  `world.js` masuk dossier.
+
+### C4 (bawaan v2, pindah frame) — KOSMETIK: "BEST" ganda di frame victory
+- **Isi:** `3-victory.jpg` menampilkan `BEST 043210` dua kali — sekali di
+  tengah ("Best 043210 · The flame still burns.") dan sekali di
+  kiri-bawah HUD. Cacat yang sama dengan C4 v2 (dulu di `3-start.jpg`,
+  kini di frame penggantinya).
+- **Reproduksi:** buka `screenshots/3-victory.jpg`, lihat tengah vs
+  kiri-bawah.
+- **Saran:** hapus salah satunya; kosmetik, bukan pemblokir.
+
+### Bukan cacat (dicatat agar tidak disalahartikan)
+- Teks HUD "DASH…" (bukan "DASH READY [SPACE]") di `1-surge.jpg` adalah
+  indikator cooldown yang disengaja (`render.js:236`: `ready ?
+  'DASH READY  [SPACE]' : 'DASH…'` — staged surge memakai
+  `dashCooldown 0.9`).
+- "OBJECTIVE: DOWN 36 SHADES — 0/36" dan skor 000000/000050 di screenshot
+  live saya adalah artefak penahanan wave oleh driver tes (tidak ada kill
+  sebelum wave dikosongkan), bukan nilai game. Di permainan nyata angkanya
+  normal (cover: 6/9; staged victory: 36/36).
+- Catatan sub-piksel V3c (shade 75° +0,5 px di denyut maks) — tidak
+  terlihat di frame yang di-ship; bukan cacat.
+- C2, C6, C6b, C5 v2/v2.1 TERTUTUP (lihat V2–V4). C7 (redundansi judul
+  panel) masih ada apa adanya di `2-choice.jpg` yang tidak disentuh.
+
+## 5. Penilaian per kriteria juri §40 (1–5, dari screenshot + dossier SAJA — seperti juri asli; game TIDAK dijalankan untuk k1/k2/k4)
+
+| # | Kriteria | Nilai | Putusan | Bukti |
+|---|---|---|---|---|
+| 1 | Game arcade lengkap di screenshot: skor di atas, lives di sudut, nomor wave, game over + skor akhir | 5 | LULUS | Skor 6-digit atas-tengah, lives kiri-atas, `WAVE n/10` + 10 dot kanan-atas di keempat frame; `4-end.jpg`: `THE FLAME HAS FADED` + `FINAL SCORE 018320` + wave 6; **baru: `3-victory.jpg` membuktikan game bisa tamat** — `THE RING ENDURES` + `FINAL SCORE 043210` + `WAVE 10/10` |
+| 2 | Fun & depth: aturan 10 detik, eskalasi terbaca, skor membayar risiko | 4 | LULUS | Eskalasi terbaca (WAVE 5/10, objektif COLLECT 9, SURGE penuh, COMBO x5.0); skor = mata uang (FEED −500 vs BANK, objektif +250); kampanye 10 wave berujung menang (skor akhir 043210 memberi arah). Minus 1: baris aturan 10 detik TIDAK lagi terlihat di frame mana pun — dulu ada di title screen yang kini diganti victory; dan kedalaman sistem tetap di bawah referensi top (arena loop vs "many interlocking systems") |
+| 3 | Feel & polish: restart instan, kontrol se-frame, alasan kematian jelas | 4 | LULUS | "PRESS R TO REIGNITE — INSTANT RESTART" di game over + "PRESS R TO PLAY AGAIN" di victory; alasan kematian bernama terlihat di `4-end.jpg`; DASH READY [SPACE] di HUD. Minus 1: kontrol orbit tidak lagi terlihat di frame (baris kontrol ikut terhapus bersama title); C8 tidak dihitung di sini karena tidak terlihat juri (hanya live) |
+| 4 | Look & originality: sprite tebal terbaca, kontras tinggi, bukan copy game kabinet | 4 | LULUS | C2/C6/C6b hilang — cover bersih; frame victory memberi variasi keempat (sebelumnya title monoton); konsep orbit-ring asli, api emas / wisp cyan / shade magenta bermata, kontras tinggi. Minus 1: tetap arena neon generik dibanding "distinctive dense look" referensi top; BEST ganda (C4) di frame victory |
+| 5 | Structure: outline menunjukkan source terpisah per file, satu job jelas, bernama sesuai tugas | 5 | LULUS | Dossier: 10 file source, 0 vendored, 0 asset; tiap file header "One job: …"; shot `victory` tinggal di `shots.js` (satu job: staged states), tidak ada file baru/merangkap |
+
+## 6. Kejujuran metodologi (dua artefak tes, BUKAN bug game)
+
+1. **Run 1 — port 8081 sudah dipakai telbot.** Driver pertama
+   men-spawn `serve.ts --port 8081` tanpa cek kesiapan; port itu dipakai
+   proses lain (`telbot`, pid 2563), server gagal `EADDRINUSE` diam-diam
+   (stdio ignore), halaman 404, `window.__ember` undefined. Obat: pindah
+   ke port 8091/8092/8093/8094 + driver mengasumsikan tidak ada server
+   yang sudah jalan. Tidak ada hubungannya dengan game.
+2. **F1 run 1 — tap ArrowRight tidak menggerakkan wisp.** Orbit membaca
+   tombol HELD (`input.js:67-68`, `held.has('right')`), bukan edge; tap
+   down+up seketika = nol frame tombol tertahan, jadi sudut tidak bergerak
+   — sementara ganti ring (edge, `wasPressed`) bekerja pada tap yang sama.
+   Obat: tahan tombol 800 ms (`ember-v22-f1b.mjs`) → angle −1,57 → +0,51.
+   Ini artefak driver, bukan bug game; pola yang sama sudah dicatat di
+   v2.1 §5 (jam headless, cooldown dash).
+
+## 7. Catatan & batas pengujian v2.2
+
+- Yang TIDAK diuji ulang (sudah PASS di v2/v2.1, tidak disentuh v2.2):
+  sistem objektif per wave (+250), FEED-vs-BANK live, SURGE dash,
+  flame hit, keseimbangan permainan panjang 10 wave manusia.
+  Verdict v2.1 untuk semua itu tetap berlaku.
+- C8 ditemukan karena run ini memotret layar victory LIVE — v2/v2.1
+  hanya memeriksa state + R restart tanpa screenshot live victory.
+  Screenshot live victory v2.2 tersimpan (`live-victory.jpg`,
+  `live-victory-plus3s.jpg`) sebagai bukti.
+- `makefun check` / bundle / submit dan sim-judge vs top rank bukan tugas
+  tester (koordinator).
+
+---
+
 # ADDENDUM v2.1 — EMBER RING (best-arcade-game-20261201-2000)
 
 Tester independen (putaran cepat, FOKUS v2.1 saja). Repo:
