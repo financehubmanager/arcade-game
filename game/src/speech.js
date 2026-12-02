@@ -27,6 +27,8 @@ export function flameLineFor(event, data = {}) {
       return `Wave ${data.wave} — they come in the dark!`;
     case 'flameHurt':
       return 'The flame gutters — feed it, wisp!';
+    case 'objective':
+      return 'The flame blazes — objective complete! +250';
     case 'victory':
       return 'The ring endures — dawn breaks!';
     default:
