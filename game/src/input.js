@@ -16,6 +16,10 @@ const KEYMAP = {
   KeyR: 'restart',
   KeyM: 'mute',
   KeyP: 'pause',
+  Digit1: 'choice1',
+  Numpad1: 'choice1',
+  Digit2: 'choice2',
+  Numpad2: 'choice2',
 };
 
 export function createInput() {
