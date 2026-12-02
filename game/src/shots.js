@@ -101,13 +101,26 @@ export function applyShotShot(shot, world, api) {
     placeShade(world, 160, 390, 'splitter');
     placeShade(world, 275, 360, 'mini');
     placeShade(world, 340, 320, 'crawler');
+    // Lower third, packed (C3): more shades and embers below the flame so the
+    // bottom of the cover reads dense, not empty.
+    placeShade(world, 55, 340, 'crawler');
+    placeShade(world, 75, 385, 'darter');
+    placeShade(world, 100, 310, 'splitter');
+    placeShade(world, 120, 360, 'crawler');
+    placeShade(world, 65, 300, 'mini');
     placeEmber(world, 280, 200);
     placeEmber(world, 210, 130);
     placeEmber(world, 120, 270);
+    placeEmber(world, 70, 240);
+    placeEmber(world, 95, 180);
+    placeEmber(world, 115, 280);
+    placeEmber(world, 80, 320);
     world.popupTexts.push({ x: 700, y: 260, text: 'DASH SLASH +500', color: C.colors.gold, ttl: 5 });
     world.popupTexts.push({ x: 880, y: 420, text: 'SURGE BURST!', color: C.colors.gold, ttl: 5 });
     world.popupTexts.push({ x: 950, y: 300, text: '+100', color: C.colors.ember, ttl: 5 });
     api.startWave(5);
+    // Wave 5 objective: COLLECT 9 EMBERS — shown 6/9 on the cover.
+    world.objective.progress = 6;
     world.flameLine = 'The flame ROARS — SURGE READY! Dash to unleash it!';
     world.flameLineTimer = 3.2;
     world.shadesToSpawn = 9;
@@ -138,6 +151,11 @@ export function applyShotShot(shot, world, api) {
     api.startWave(5);
     world.waveState = 'breather';
     world.waveTimer = 4.2;
+    // Wave 5 objective done: COLLECT 9 EMBERS 9/9, so the choice panel shows
+    // the "OBJECTIVE DONE +250" summary line.
+    world.objective.progress = 9;
+    world.objective.done = true;
+    world.waveClearLine = 'WAVE 5 CLEARED — OBJECTIVE DONE +250';
     world.flameLine = 'The flame flares — wave 5 cleared! Hold the line!';
     world.flameLineTimer = 3.2;
     world.shadesToSpawn = 0;
@@ -156,6 +174,7 @@ export function applyShotShot(shot, world, api) {
     world.flame = 0;
     world.surge = 34;
     world.combo = 0;
+    world.reasonText = 'A shade caught your wisp!'; // C1: the death reason, on the game-over screen
     placeShade(world, 300, 330, 'crawler');
     placeShade(world, 120, 360, 'darter');
     return;
