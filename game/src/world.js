@@ -5,6 +5,7 @@
 
 import { CONFIG } from './config.js';
 import { mulberry32, range, pick } from './random.js';
+import { flameLineFor } from './speech.js';
 
 const TAU = Math.PI * 2;
 
@@ -30,6 +31,14 @@ export function createWorld(seed = 1) {
     best: 0,
     lives: C.startLives,
     wave: 1,
+    wavesCleared: 0, // waves fully cleared: the dots in the HUD checklist
+    embersCollected: 0, // embers caught this run: the EMBERS counter
+    flame: C.flameMax, // flame health 0–100: the FLAME gauge
+    surge: 0, // surge meter 0–100: full = the next dash is a SURGE dash
+    choiceMade: false, // the inter-wave choice was taken this breather
+    choiceText: '',
+    flameLine: '', // what the flame is saying right now
+    flameLineTimer: 0,
     combo: 0,
     comboTimer: 0,
     waveState: 'fight', // fight | breather
@@ -51,6 +60,7 @@ export function createWorld(seed = 1) {
       dashTimer: 0,
       dashCooldown: 0,
       dashDir: 1,
+      surgeDash: false, // this dash is a SURGE dash: wide shred radius
       invulnerable: 0,
       trail: [],
       alive: true,
@@ -103,11 +113,26 @@ export function createWorld(seed = 1) {
     return points;
   }
 
+  function say(event, data = {}) {
+    world.flameLine = flameLineFor(event, data);
+    world.flameLineTimer = 3.2;
+  }
+
+  function addSurge(amount) {
+    const wasReady = world.surge >= C.surgeMax;
+    world.surge = Math.min(C.surgeMax, world.surge + amount);
+    if (!wasReady && world.surge >= C.surgeMax) {
+      say('surgeReady');
+      emit('surgeReady');
+    }
+  }
+
   function startWave(n) {
     world.wave = n;
     world.waveState = 'fight';
     world.shadesToSpawn = C.shadesPerWave(n);
     world.spawnTimer = 0.4;
+    say('waveStart', { wave: n });
     emit('wave', { wave: n });
   }
 
@@ -207,6 +232,7 @@ export function createWorld(seed = 1) {
       if (w.dashTimer > 0) {
         speed = C.dashSpeed;
         w.dashTimer -= dt;
+        if (w.dashTimer <= 0) w.surgeDash = false;
       } else if (w.dashCooldown > 0) {
         w.dashCooldown -= dt;
       }
@@ -214,6 +240,12 @@ export function createWorld(seed = 1) {
         w.dashTimer = C.dashTime;
         w.dashCooldown = C.dashCooldown;
         w.dashDir = dir !== 0 ? dir : (w.dashDir || 1);
+        if (world.surge >= C.surgeMax) {
+          w.surgeDash = true;
+          world.surge = 0;
+          say('surge');
+          emit('surge');
+        }
         emit('dash');
       }
       const moveDir = w.dashTimer > 0 ? w.dashDir : dir;
@@ -251,12 +283,50 @@ export function createWorld(seed = 1) {
       } else if (world.shades.length === 0) {
         world.waveState = 'breather';
         world.waveTimer = C.waveBreather;
+        world.wavesCleared = world.wave;
+        world.choiceMade = false;
+        world.choiceText = '';
         for (let i = 0; i < 6; i += 1) spawnEmber();
+        say('waveclear', { wave: world.wave });
         emit('waveclear', { wave: world.wave });
       }
     } else {
+      // The inter-wave choice: [1] feed the flame, [2] bank the score.
+      if (!world.choiceMade) {
+        if (input.wasPressed('choice1')) {
+          world.choiceMade = true;
+          if (world.lives >= C.maxLives) {
+            world.choiceText = 'LIVES FULL — SCORE KEPT';
+            say('feedFull');
+          } else if (world.score < C.feedCost) {
+            world.choiceText = `NEED ${C.feedCost} PTS — SCORE KEPT`;
+            say('feedPoor');
+          } else {
+            world.score -= C.feedCost;
+            world.lives += 1;
+            world.flame = C.flameMax;
+            world.choiceText = 'FED THE FLAME — +1 LIFE';
+            say('feed');
+            emit('feed');
+          }
+        } else if (input.wasPressed('choice2')) {
+          world.choiceMade = true;
+          world.choiceText = 'BANKED — SCORE KEPT';
+          say('bank');
+          emit('bank');
+        }
+      }
       world.waveTimer -= dt;
-      if (world.waveTimer <= 0) startWave(world.wave + 1);
+      if (world.waveTimer <= 0) {
+        if (world.wave >= C.totalWaves) {
+          world.state = 'victory';
+          world.best = Math.max(world.best, world.score);
+          say('victory');
+          emit('victory', { score: world.score, wave: world.wave });
+        } else {
+          startWave(world.wave + 1);
+        }
+      }
     }
 
     // Embers drift in.
@@ -283,14 +353,22 @@ export function createWorld(seed = 1) {
       }
       const sp = shadePos(s);
 
-      // Reached the flame: the flame loses a life.
+      // Reached the flame: the flame burns before a life is lost.
       if (s.radius <= C.flameRadius + 8) {
         world.shades.splice(i, 1);
         if (w.alive) {
           w.alive = false;
           w.respawnTimer = 1.0;
         }
-        loseLife('A shade reached the flame!');
+        world.flame -= C.flameHitDamage;
+        popup(C.centerX, C.centerY - 70, `FLAME -${C.flameHitDamage}`, C.colors.danger);
+        if (world.flame <= 0) {
+          world.flame = C.flameMax;
+          loseLife('The flame guttered out!');
+        } else {
+          say('flameHurt');
+          emit('flameHurt');
+        }
         continue;
       }
 
@@ -309,16 +387,21 @@ export function createWorld(seed = 1) {
         if (!s.nearMissed && d < C.nearMissRadius + touchR) {
           s.nearMissed = true;
           addCombo();
+          addSurge(C.surgeNearMiss);
           award(C.nearMissValue, wp.x, wp.y - 24, 'NEAR MISS');
+          say('nearmiss');
           emit('nearmiss');
         }
       }
 
-      // Dash shreds shades it passes through.
+      // Dash shreds shades it passes through — a SURGE dash shreds wide.
       if (w.alive && w.dashTimer > 0) {
         const d = dist(wp.x, wp.y, sp.x, sp.y);
-        if (d < C.dashKillRadius + C.shadeRadius) {
+        const killR = (w.surgeDash ? C.surgeDashRadius : C.dashKillRadius) + C.shadeRadius;
+        if (d < killR) {
+          const surgeDash = w.surgeDash;
           killShade(s, i, true);
+          if (!surgeDash) addSurge(C.surgeDashKill);
         }
       }
     }
@@ -333,7 +416,10 @@ export function createWorld(seed = 1) {
         };
         if (dist(wp.x, wp.y, ep.x, ep.y) < C.wispRadius + C.emberRadius + 6) {
           world.embers.splice(i, 1);
+          world.embersCollected += 1;
+          world.flame = Math.min(C.flameMax, world.flame + C.flameHealPerEmber);
           addCombo();
+          addSurge(C.surgeEmber);
           award(e.value, ep.x, ep.y, null);
           popup(ep.x, ep.y - 18, `+${Math.round(e.value * multiplier())}`, C.colors.ember);
           emit('pickup', { combo: world.combo });
@@ -350,6 +436,7 @@ export function createWorld(seed = 1) {
     if (world.shake > 0) world.shake = Math.max(0, world.shake - dt * 30);
     if (world.flash > 0) world.flash -= dt;
     if (world.reasonTimer > 0) world.reasonTimer -= dt;
+    if (world.flameLineTimer > 0) world.flameLineTimer -= dt;
   }
 
   function update(dt, input) {
@@ -365,6 +452,14 @@ export function createWorld(seed = 1) {
     world.score = 0;
     world.lives = C.startLives;
     world.wave = 1;
+    world.wavesCleared = 0;
+    world.embersCollected = 0;
+    world.flame = C.flameMax;
+    world.surge = 0;
+    world.choiceMade = false;
+    world.choiceText = '';
+    world.flameLine = '';
+    world.flameLineTimer = 0;
     world.combo = 0;
     world.comboTimer = 0;
     world.shades = [];
@@ -378,6 +473,7 @@ export function createWorld(seed = 1) {
     world.wisp.trail = [];
     world.wisp.dashTimer = 0;
     world.wisp.dashCooldown = 0;
+    world.wisp.surgeDash = false;
     for (let i = 0; i < 4; i += 1) spawnEmber();
     startWave(1);
   }
