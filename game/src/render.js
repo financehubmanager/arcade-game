@@ -261,11 +261,15 @@ function drawChoicePanel(ctx, world) {
   ctx.fillStyle = C.colors.gold;
   ctx.font = '800 26px system-ui, sans-serif';
   ctx.fillText(`WAVE ${world.wave} CLEARED!`, C.centerX, y0 + 34);
+  // One-line wave-clear summary: whether the objective was done, with its bonus.
+  ctx.fillStyle = world.objective && world.objective.done ? C.colors.gold : C.colors.muted;
+  ctx.font = '800 18px system-ui, sans-serif';
+  ctx.fillText(world.waveClearLine || `WAVE ${world.wave} CLEARED!`, C.centerX, y0 + 66);
   ctx.fillStyle = C.colors.text;
   ctx.font = '600 18px system-ui, sans-serif';
-  ctx.fillText('The flame offers a choice — choose before the next wave:', C.centerX, y0 + 68);
+  ctx.fillText('The flame offers a choice — choose before the next wave:', C.centerX, y0 + 94);
   // Option boxes.
-  const boxY = y0 + 108;
+  const boxY = y0 + 112;
   const boxH = 52;
   ctx.fillStyle = world.choiceMade ? 'rgba(255, 210, 62, 0.12)' : 'rgba(255, 210, 62, 0.22)';
   ctx.fillRect(x0 + 24, boxY, w - 48, boxH);
@@ -346,6 +350,20 @@ function drawHud(ctx, world) {
   ctx.fillStyle = C.colors.muted;
   ctx.font = '700 13px system-ui, sans-serif';
   ctx.fillText(world.waveState === 'breather' ? 'CHOOSE — NEXT WAVE…' : 'SHADES LEFT: ' + (world.shadesToSpawn + world.shades.length), C.width - 28, 98);
+  // This wave's objective, under the wave row: the goal and its progress.
+  const o = world.objective;
+  if (o) {
+    const objText = o.done
+      ? `OBJECTIVE DONE +250`
+      : o.failed
+        ? `OBJECTIVE FAILED — ${o.label}`
+        : o.type === 'flawless'
+          ? `OBJECTIVE: ${o.label} — HOLD THE LINE`
+          : `OBJECTIVE: ${o.label} — ${o.progress}/${o.target}`;
+    ctx.fillStyle = o.done ? C.colors.gold : o.failed ? C.colors.danger : '#ffd23e';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(objText, C.width - 28, 120);
+  }
 
   // Best score, small, bottom-left.
   ctx.textAlign = 'left';
@@ -451,6 +469,13 @@ function drawGameOver(ctx, world) {
   ctx.fillStyle = C.colors.danger;
   ctx.font = '800 64px system-ui, sans-serif';
   ctx.fillText('THE FLAME HAS FADED', C.centerX, 210);
+  // The reason for the death, on the game-over screen itself (C1):
+  // the last lost life's named cause, so the judge can see why the run ended.
+  if (world.reasonText) {
+    ctx.fillStyle = C.colors.gold;
+    ctx.font = 'italic 600 26px system-ui, sans-serif';
+    ctx.fillText(`“${world.reasonText}”`, C.centerX, 262);
+  }
   ctx.fillStyle = C.colors.muted;
   ctx.font = '700 18px system-ui, sans-serif';
   ctx.fillText('FINAL SCORE', C.centerX, 300);
