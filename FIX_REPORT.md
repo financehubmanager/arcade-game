@@ -214,7 +214,89 @@ koordinator setelah fixer.
   (tugas koordinator + tester independen); sim-judge vs top rank (tugas
   berikutnya — WAJIB melawan referensi top rank, bukan entry sendiri).
 
-## 7. Risiko / catatan untuk tester + sim-judge
+## 8. Putaran fixer 2 (sim-judge) — v2.1
+
+**Brief dari duel (SIM_JUDGE_REPORT.md, DeepSeek panel 4 panggilan, 14.770 token).**
+v2 vs v1: v2 MENANG +3,0 (k2) di kedua urutan — revisi v2 nyata lebih baik,
+dan putaran ini dilarang merusaknya. v2 vs REF-SQUALL-LINE-#1 (final #1 flight
+game, 91,05%): v2 KALAH −4,0 di kedua urutan. Alasan juri, diringkas: k2 —
+referensi punya "many interlocking systems and escalating mission goals"
+sementara kita "a simpler arena loop"; k3 — "cockpit feedback and mission
+flow" referensi jauh lebih padat; k4 — referensi "distinctive dense
+flight-cockpit look", kita "readable but more generic neon arena styling".
+K1 dan K5 justru MENANG untuk kita di call 1 (checklist arcade eksplisit +
+outline source jelas). Catatan jujur: call 2 mengandung alasan yang
+membingungkan (model menyebut game kita "gardening game") — arah kalahnya
+konsisten di kedua call, tapi margin −4,0 kemungkinan terinflasi mismatch
+lintas genre (flight game vs arena arcade). Target putaran ini BUKAN menyamai
+SQUALL LINE (tidak mungkin dalam 25 menit) — targetnya perbaikan k2/k3
+TERUKUR yang terlihat di frame, lalu sim ulang.
+
+**Perubahan (semua terlihat di screenshot):**
+
+- **Sistem objektif per wave (k2, kriteria penentu).** Tiap wave punya SATU
+  objektif yang berotasi: wave % 3 == 1 → "DOWN N SHADES" (N = seluruh shade
+  wave itu); wave % 3 == 2 → "COLLECT N EMBERS" (N = 4 + wave); wave % 3 == 0
+  → "NO DAMAGE" (satu sentuhan apa pun — shade menyentuh wisp, shade mencapai
+  api, atau nyawa hilang — menggagalkannya). Progres tampil di HUD di bawah
+  baris wave ("OBJECTIVE: COLLECT 9 EMBERS — 6/9"; selesai → "OBJECTIVE DONE
+  +250", gagal → "OBJECTIVE FAILED"). Tercapai → skor +250 (flat, di luar
+  multiplier) + popup "OBJECTIVE COMPLETE +250" + garis flame "The flame
+  blazes — objective complete! +250". Wave clear → satu baris ringkasan di
+  panel pilihan ("WAVE 5 CLEARED — OBJECTIVE DONE +250" / "… — OBJECTIVE
+  MISSED (… 7/12)" / "… — OBJECTIVE FAILED (…)"). Ini sistem nyata, bukan teks
+  pajangan: progres dihitung dari kill/ember/damage sungguhan dan bonusnya
+  mengubah skor. Tuning di `config.js` (`objectiveBonus 250`,
+  `objectiveCollectTarget`); logika di `world.js` (`objectiveFor`,
+  `checkObjective`); teks di `speech.js` (event `objective`); gambar di
+  `render.js` (baris HUD + baris panel); suara = akord hangat `feed()`.
+  Tidak ada file baru: struktur 10 file satu-tugas dipertahankan.
+- **C1 — alasan kematian di layar game over (k3).** `drawGameOver` kini
+  menampilkan `reasonText` terakhir ("A shade caught your wisp!" / "The flame
+  guttered out!") di bawah judul, miring emas. Shot `end` di-`reasonText`-kan
+  dengan alasan yang sama; 4-end.jpg di-shoot ulang.
+- **Cover lebih padat (k4 + C3).** Shot `surge`: +5 shades dan +4 embers di
+  sepertiga bawah arena (sudut 55–120°, radius 180–385) — total kini 17 shades
+  + 7 embers di frame — plus baris objektif wave terlihat ("OBJECTIVE: COLLECT
+  9 EMBERS — 6/9"). Skor tetap 052480, COMBO x5.0, SURGE READY tetap.
+- **Yang sengaja TIDAK diubah:** keseimbangan inti (FLAME/SURGE/FEED-vs-BANK),
+  komposisi 4 screenshot (1-surge cover, 2-choice, 3-start, 4-end; layar
+  victory tetap tidak masuk shot — gap dicatat untuk R3), vendor/
+  makefun-game.ts, dan semua yang sudah menang di duel v2 vs v1.
+- `main.js`: event `objective` → suara; `window.__ember` kini juga
+  mengekspos `startWave` (untuk playtest, sama seperti eksposur `startGame`
+  yang sudah ada). `main.ts` + `README.md`: dokumentasi v2.1.
+
+**Hasil verifikasi (skrip uji baru `/tmp/ember-v21-test.mjs`, CDP Chromium
+headless, 14/14 PASS, 0 console error):**
+
+- T1 kill: wave 1 objektif DOWN 9 SHADES; 9 dash-kill → done, popup
+  "OBJECTIVE COMPLETE +250", skor 2400.
+- T2 collect: wave 2 objektif COLLECT 6 EMBERS; 6 ember → done, popup,
+  delta skor ≥ 250 (terukur 1525, termasuk nilai ember × combo).
+- T3 flawless gagal: wave 3 NO DAMAGE; shade mencapai api → failed=true,
+  done=false.
+- T4 flawless berhasil: wave 6 dibersihkan tanpa damage → done, baris
+  "WAVE 6 CLEARED — OBJECTIVE DONE +250", delta skor TEPAT +250 (bonus
+  satu-satunya perubahan skor saat clear).
+- T5 game over: shade menyentuh wisp di lives 1 → gameover +
+  reason "A shade caught your wisp!"; R → playing, 3 lives, skor 0,
+  objektif wave 1 ter-reset (progress 0).
+- T6: 0 console error sepanjang run.
+- Dossier deterministik: `MAKEFUN_OUTPUT_DIR=out node main.ts` 2× → sha256
+  IDENTIK `f455e5841a2c3b40922c59032ce39b351c0a2ffe998c04245071a73f7f8c9750`
+  (dossier.json 405.074 byte, 4 gambar, 10 source file).
+- Screenshot: 4 file 1280×720, 53.107–73.132 byte (cap 256 KiB), 0 console
+  error saat capture. Keterbacaan cover 768×480 dicek visual: skor 052480,
+  COMBO x5.0, EMBERS 47, WAVE 5/10 + dot, SHADES LEFT: 26, OBJECTIVE 6/9,
+  SURGE READY, DASH SLASH +500, SURGE BURST!, garis flame, sepertiga bawah
+  kini padat shades/embers — semuanya terbaca.
+- 2-choice.jpg: panel menampilkan "WAVE 5 CLEARED — OBJECTIVE DONE +250"
+  dan HUD kanan "OBJECTIVE DONE +250" (catatan: judul panel "WAVE 5 CLEARED!"
+  + baris ringkasan yang mengulang frasa itu sedikit redundan — dibiarkan
+  karena ringkasan memakai wording persis brief fixer).
+- 4-end.jpg: "A shade caught your wisp!" terbaca jelas di bawah judul
+  THE FLAME HAS FADED.
 
 - Keseimbangan baru belum diuji permainan panjang manusia: flame gauge
   membuat idle death tetap ~20 detik (terverifikasi), tapi pemain aktif yang
