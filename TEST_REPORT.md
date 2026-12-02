@@ -1,3 +1,236 @@
+# ADDENDUM v2.1 — EMBER RING (best-arcade-game-20261201-2000)
+
+Tester independen (putaran cepat, FOKUS v2.1 saja). Repo:
+`/home/hatch/workspace/makefun/arcade-game`, commit `69d20c9`
+"EMBER RING v2.1 — wave objectives (+250), death reason on game over, denser
+cover (fixer round 2 for R2)". Tugas diterima 2 Des 2026 12:53 WIB; laporan
+selesai sebelum batas 13:20 WIB. Kode game TIDAK diubah — hanya diuji dan
+dilaporkan. Laporan v2 di bawah ini TIDAK diubah; addendum ini hanya menambah
+verifikasi v2.1.
+
+## Verdict akhir v2.1: LAYAK SUBMIT
+
+Ketiga perubahan fixer putaran 2 terverifikasi hidup lewat permainan nyata di
+headless Chromium (bukan sekadar baca kode): sistem objektif per wave
+(DOWN / COLLECT / NO DAMAGE) dengan bonus +250 yang terukur senilai tepat,
+alasan kematian yang kini menetap di layar game over (live + `4-end.jpg`),
+dan cover yang lebih padat di sepertiga bawah dengan baris objektif terbaca
+pada 768×480. **21/21 cek PASS** (satu cek sempat FAIL di run perantara
+karena artefak metodologi tes — lihat "Kejujuran metodologi" — lalu PASS pada
+run ulang yang diperbaiki). Dossier deterministik byte-identik (sha256 sama
+persis dengan klaim FIX_REPORT §8). Tidak ada cacat baru di atas minor/
+kosmetik; tidak ada yang memblokir submit R2 (cutoff 15:00 WIB).
+
+## 1. Metode (khusus v2.1)
+
+- Serve: `node serve.ts --port 8080` (repo sendiri), Chromium headless
+  Playwright `chromium-1254` via CDP, viewport 1280×720
+  (`Emulation.setDeviceMetricsOverride`). Driver baru untuk run ini:
+  `/home/hatch/workspace/makefun/ember-v21-tester.mjs` (run penuh),
+  `ember-v21-probe.mjs` + `ember-v21-debug.mjs` (diagnosis artefak),
+  `ember-v21-t1popup.mjs` (konfirmasi popup T1c). Screenshot live di
+  `/home/hatch/workspace/makefun/ember-v21-shots/`.
+- Mekanik didorong lewat permainan nyata: dash dengan tombol SPACE asli,
+  ember/shade ditempatkan lewat `window.__ember` HANYA sebagai umpan
+  (posisi/kecepatan 0), semua kill/pickup/damage/clear tetap berjalan lewat
+  loop game + input keyboard asli. `startWave(n)` dipakai untuk mencapai
+  wave yang dituju — sama seperti eksposur `startGame` yang sudah ada.
+- Screenshot repo dibaca visual pada 1280×720 penuh DAN hasil downscale
+  PIL ke 768×480 (ukuran contact sheet juri).
+
+## 2. Hasil tiap tes v2.1
+
+### T0 — Start: PASS
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| T0 start | PASS | `state=playing wave=1 lives=3`, objektif `kill "DOWN 9 SHADES" target=9 progress=0` |
+
+### T1 — Objektif DOWN (wave 1, target 9): PASS (6/6 setelah 1 run ulang)
+
+Dash kill nyata (shade di offset radial +40 px dari ring wisp: di dalam
+killR 50, di luar touchR 29 — lihat "Kejujuran metodologi" soal kenapa
+offset 0 dan +40 bermasalah di run perantara).
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| T1a objektif wave 1 | PASS | `type=kill label="DOWN 9 SHADES" target=9` |
+| T1b progres 8/9 | PASS | setelah 8 dash kill: `progress=8 done=false combo=16` (cap) |
+| T1c DOWN tercapai | PASS | kill ke-9: `done=true progress=9`, popup **`OBJECTIVE COMPLETE +250`** tertangkap live (run ulang popup, TTL popup hanya 1,1 dtk), `flameLine="The flame blazes — objective complete! +250"` |
+| T1d delta skor 875 | PASS | delta kill ke-9 TEPAT **875 = 125 near-miss (25×5,0) + 500 kill (100×5,0) + 250 bonus** — bonus terisolasi dari komponen lain karena combo sudah cap 16 |
+| T1e baris ringkasan DONE | PASS | `clearLine="WAVE 1 CLEARED — OBJECTIVE DONE +250"`; panel pilihan live menampilkannya (shot `v21-choice-done.jpg`) + HUD kanan `OBJECTIVE DONE +250` |
+| T1f HUD progres | PASS | shot live `v21-hud-wave1.jpg`: `OBJECTIVE: DOWN 9 SHADES — 0/9` di bawah baris wave |
+
+### T2 — Objektif COLLECT (wave 2, target 6): PASS (3/3)
+
+Ember ditempatkan di posisi wisp, diambil lewat loop game (bukan panggil
+fungsi).
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| T2a objektif wave 2 | PASS | `type=collect label="COLLECT 6 EMBERS" target=6` (= 4+wave ✓) |
+| T2b progres 5/6 | PASS | setelah 5 ember: `progress=5 done=false`; shot live `v21-hud-collect.jpg`: `OBJECTIVE: COLLECT 6 EMBERS — 5/6` |
+| T2c COLLECT tercapai | PASS | ember ke-6: `done=true progress=6`, popup `OBJECTIVE COMPLETE +250`, delta skor TEPAT **375 = 125 ember (50×2,5) + 250 bonus** |
+
+### T3 — Objektif NO DAMAGE (wave 3 & 6): PASS (4/4)
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| T3a objektif wave 3 | PASS | `type=flawless label="NO DAMAGE" target=1` |
+| T3b gagal saat shade capai api | PASS | shade radius 50 (≤54) → `failed=true done=false`, flame 100→66 (tepat −34), lives tetap 3 |
+| T3c baris ringkasan FAILED | PASS | `clearLine="WAVE 3 CLEARED — OBJECTIVE FAILED (NO DAMAGE)"` |
+| T3d berhasil → +250 TEPAT | PASS | wave 6 dibersihkan tanpa damage: `done=true`, delta skor TEPAT **250** (tidak ada kill/ember di antaranya; `embersCollected` 6→6 — bonus murni), `clearLine="WAVE 6 CLEARED — OBJECTIVE DONE +250"` |
+
+### T4 — Baris ringkasan MISSED: PASS (2/2)
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| T4a flame hit ≠ progres kill | PASS | 2 shade mencapai api: `progress=0 shades=0 flame=32` (100−2×34) — shade yang membakar api tidak menambah progres DOWN |
+| T4b MISSED 7/9 | PASS | 7 dash kill lalu wave clear: `clearLine="WAVE 1 CLEARED — OBJECTIVE MISSED (DOWN 9 SHADES 7/9)"` |
+
+### T5 — Game over + alasan kematian + R restart: PASS (5/5)
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| T5a game over (shade) | PASS | lives 1 + shade menyentuh wisp → `state=gameover reason="A shade caught your wisp!"` |
+| T5b alasan MENETAP | PASS | setelah 2,6 dtk (> timer alasan lama 2,2 dtk): `reason` tetap sama; shot live `v21-gameover-shade.jpg` menampilkan `"A shade caught your wisp!"` emas-miring di bawah judul — C1 v2 RESMI TERTUTUP |
+| T5c R restart + reset objektif | PASS | ≤600 ms setelah R: `state=playing lives=3 score=0 wave=1`, objektif wave 1 ter-reset (`kill, progress=0`) |
+| T5d game over (api padam) | PASS | lives 1 + flame 20 + shade capai api → `state=gameover reason="The flame guttered out!"` (shot `v21-gameover-flame.jpg`) |
+| T5e R restart ke-2 | PASS | `state=playing lives=3 score=0` |
+
+### T6 — Console error: PASS
+
+| Tes | Hasil | Bukti |
+|---|---|---|
+| T6 0 console error | PASS | 0 `Log.entryAdded error` + 0 `Runtime.exceptionThrown` + 0 `consoleAPI error` sepanjang run penuh (juga 0 di semua run ulang/probe) |
+
+### T7 — Dossier & screenshot v2.1: PASS
+
+- `MAKEFUN_OUTPUT_DIR=out node main.ts` 2× → sha256 dossier.json IDENTIK:
+  `f455e5841a2c3b40922c59032ce39b351c0a2ffe998c04245071a73f7f8c9750`
+  — **sama persis dengan klaim FIX_REPORT §8** (dossier 405.074 byte,
+  4 gambar, `diff -r` kedua output kosong).
+- Screenshot: 4 file, SEMUA 1280×720 JPEG, ≤ 256 KiB:
+  `1-surge.jpg` 63.085 B, `2-choice.jpg` 73.132 B, `3-start.jpg` 68.011 B
+  (tidak berubah di v2.1), `4-end.jpg` 53.107 B — sesuai klaim §8
+  (53.107–73.132 B). `3-start.jpg` tidak diubah commit v2.1, jadi tidak
+  diuji ulang.
+
+## 3. Penilaian visual — contact sheet 768×480
+
+**(a) Cover `1-surge.jpg` — sepertiga bawah kini padat: YA (C3 v2 TERTUTUP).**
+Dibanding v2 (bawah hanya starfield + garis flame), kini ada ±6 shade +
+3 ember di sepertiga bawah (baris bawah y≈620–700) di samping garis flame.
+Semua elemen terbaca pada 768×480 tanpa memperbesar: skor `052480`,
+`COMBO x5.0`, `EMBERS 47`, `WAVE 5/10` + dot emas, `SHADES LEFT: 26`,
+**`OBJECTIVE: COLLECT 9 EMBERS — 6/9`** (baris baru v2.1, terbaca jelas),
+`DASH SLASH +500`, `SURGE BURST!`, `SURGE READY`, garis flame, LIVES 2 hati,
+`BEST 052800`. Komposisi tetap klimaks (17 shades + 7 embers di frame).
+
+**(b) `2-choice.jpg` — baris ringkasan terbaca: YA.**
+Panel menampilkan judul `WAVE 5 CLEARED!` + baris emas
+`WAVE 5 CLEARED — OBJECTIVE DONE +250` + HUD kanan `OBJECTIVE DONE +250`,
+kedua opsi [1]/[2] + countdown `Next wave in 5s` — semuanya terbaca pada
+768×480, tanpa overlap. Redundansi judul vs baris ringkasan (mengulang frasa
+"WAVE 5 CLEARED") masih terlihat — sudah dicatat fixer sebagai wording
+persis brief; kosmetik, bukan cacat (lihat C7).
+
+**(c) `4-end.jpg` — alasan kematian terlihat: YA (C1 v2 TERTUTUP).**
+`"A shade caught your wisp!"` emas-miring di bawah `THE FLAME HAS FADED`,
+terbaca penuh pada 768×480 maupun live (T5b). Kriteria 3 juri ("a clear
+reason for every death") kini terpenuhi dari screenshot.
+
+## 4. Daftar cacat v2.1 (tidak ada blocker)
+
+Tidak ada cacat baru di atas minor/kosmetik. Dua cacat v2 yang dibawa
+(v2 C2, C5) masih ada apa adanya; C1 dan C3 v2 TERTUTUP oleh v2.1.
+
+### C2 — KOSMETIK (bawaan v2, TIDAK diperbaiki di v2.1): popup "SURGE BURST!" masih menabrak sprite shade di cover
+- **Isi:** di `1-surge.jpg` teks `SURGE BURST!` (x≈880, y≈420) masih
+  bersentuhan dengan shade pink di tepi kanan — tanda "!" menyentuh sprite.
+  Terlihat di 1280×720 maupun 768×480. Posisi popup tidak berubah di
+  `shots.js` v2.1.
+- **Reproduksi:** buka `screenshots/1-surge.jpg`, lihat kanan-tengah.
+- **Saran:** geser popup ke kiri ~40 px (saran yang sama seperti v2).
+
+### C6 — KOSMETIK (baru, minor): satu shade baris bawah cover terpotong tepi frame
+- **Isi:** shade pink di tengah-bawah cover (y≈700) terpotong setengah oleh
+  tepi bawah frame. Hanya satu sprite, di area yang sudah padat.
+- **Reproduksi:** buka `screenshots/1-surge.jpg`, lihat bawah-tengah.
+- **Saran:** geser shade itu naik ~15 px di shot `surge` bila ada putaran
+  berikut; bukan pemblokir.
+
+### C7 — KOSMETIK (sudah dicatat fixer): judul panel mengulang baris ringkasan
+- **Isi:** di `2-choice.jpg` judul `WAVE 5 CLEARED!` + baris ringkasan
+  `WAVE 5 CLEARED — OBJECTIVE DONE +250` mengulang frasa yang sama.
+  Disengaja (wording persis brief fixer). Terbaca baik; hanya redundan.
+- **Saran:** tidak perlu diubah sebelum R2; bila ada putaran berikut,
+  baris ringkasan bisa dipersingkat menjadi `OBJECTIVE DONE +250` saja.
+
+### C5 — KOSMETIK (bawaan v2, TIDAK berubah): baris kontrol pertama `3-start.jpg` menyinggung glow api
+- Tetap terbaca; dicatat ulang agar tidak hilang. Shot tidak disentuh v2.1.
+
+### Bukan cacat (dicatat agar tidak disalahartikan)
+- `SHADES LEFT: 999` pada screenshot live saya (`v21-hud-*.jpg`) adalah
+  artefak penahanan wave oleh driver tes (`shadesToSpawn=999`), bukan nilai
+  game. Di permainan nyata angkanya normal (cover: 26).
+- Teks merah pudar `"A shade caught your wisp!"` di bawah layar game over
+  live (`v21-gameover-shade.jpg`) adalah sisa tampilan alasan transient
+  lama yang sedang memudar; alasan emas-miring di bawah judul adalah yang
+  menetap (C1). Keduanya tidak bertabrakan.
+
+## 5. Kejujuran metodologi (dua artefak tes, BUKAN bug game — keduanya didiagnosis dan diperbaiki sebelum verdict)
+
+1. **Run 1 — shade tepat di posisi wisp membunuh wisp, bukan ter-dash.**
+   Shade yang ditempatkan TEPAT di wisp memicu touch-check SEBELUM
+   shred-check dalam frame yang sama, jadi wisp kehilangan nyawa beruntun
+   sampai game over dan semua tes sesudahnya berjalan di state gameover.
+   Ini perilaku game yang benar (dash ke arah shade yang menempel itu
+   berisiko), bukan bug. Obat: tempatkan shade di offset radial dari ring
+   wisp, seperti pemain sungguhan.
+2. **Run 2 — `freeze()` mematikan `shadesToSpawn=0` sehingga wave langsung
+   clear begitu shade terakhir mati.** Wave berikut mulai sendiri dan
+   objektif tertukar di tengah tes (progres terbaca 0). Obat: tahan
+   `shadesToSpawn=999` selama menguji objektif, baru nol-kan saat sengaja
+   mau wave clear (`clearWave()`).
+3. **Run 3 — jam game headless ~0,7× wall-clock.** Sleep 1300 ms (wall)
+   < cooldown dash 1,1 dtk (game-time), jadi sebagian tekanan SPACE jatuh
+   di masa cooldown dan diabaikan game dengan benar — pola bunuh/meleset/
+   bunuh-2 yang tampak sistematis. Diagnosis dibuktikan instrumentasi
+   (`ember-v21-debug.mjs`): pada probe yang gagal, `dashCooldown` masih
+   0,17 saat SPACE ditekan dan dash tidak pernah jalan (`dashTimer` tetap
+   −0,01, sudut wisp tidak bergerak). Obat: poll `dashCooldown<=0` sebelum
+   tiap dash (`waitCooldown`), bukan sleep tetap. Run penuh terakhir dengan
+   obat ini memberi 9/9 kill bersih pada offset yang sama (+40 px) —
+   hipotesis awal "offset +40 tepat di batas killR" DITARIK karena tidak
+   terbukti dan tidak diperlukan lagi untuk menjelaskan data.
+4. **T1c run penuh — popup tidak tertangkap karena TTL 1,1 dtk.**
+   Snapshot ~1,3 dtk (wall) setelah kill sudah melewati TTL popup
+   (`world.js:92`, `ttl: 1.1`); bonusnya sendiri terbukti lewat
+   `done=true`, progres 9, delta TEPAT 875, dan flameLine. Run ulang
+   `ember-v21-t1popup.mjs` dengan polling cepat menangkap popup
+   `OBJECTIVE COMPLETE +250` live pada kill ke-9 — T1c PASS penuh.
+
+## 6. Catatan & batas pengujian v2.1
+
+- Yang TIDAK diuji ulang (sudah PASS di v2, tidak disentuh v2.1):
+  playtest dasar, panel FEED-vs-BANK, SURGE, flame hit, victory,
+  keseimbangan permainan panjang 10 wave. Verdict v2 untuk semua itu tetap
+  berlaku.
+- Layar kemenangan "THE RING ENDURES" masih TIDAK masuk ke 4 screenshot
+  submit (gap v2 §6, sengaja ditunda fixer ke R3). Fungsionalitasnya PASS
+  di v2; juri tetap tidak mendapat bukti visualnya.
+- Rotasi objektif wave % 3 diverifikasi untuk wave 1 (DOWN), 2 (COLLECT),
+  3 (NO DAMAGE gagal), 6 (NO DAMAGE berhasil); wave 4/5/7+ memakai rumus
+  yang sama (`objectiveFor`, `objectiveCollectTarget = 4 + wave`) dan
+  rotasinya terbaca dari kode + cover wave 5 (COLLECT 9 = 4+5 ✓).
+- Semua angka skor di atas dihitung dari rumus game
+  (`multiplier = 1 + floor(combo/2) × 0,5`, cap combo 16) dan cocok dengan
+  popup yang tampil live (deret `NEAR MISS +25…+125`,
+  `DASH SLASH +150…+500` pada run popup).
+
+---
+
 # TEST REPORT — EMBER RING v2 (best-arcade-game-20261201-2000)
 
 Tester independen. Repo: `/home/hatch/workspace/makefun/arcade-game`.
