@@ -44,6 +44,7 @@ if (shot) {
       else if (event.type === 'hurt') audio.hurt();
       else if (event.type === 'wave') audio.wave();
       else if (event.type === 'feed' || event.type === 'bank') audio.feed();
+      else if (event.type === 'objective') audio.feed(); // warm chord for the +250 bonus
       else if (event.type === 'surgeReady' || event.type === 'surge') audio.surge();
       else if (event.type === 'gameover' || event.type === 'victory') {
         audio.gameOver();
@@ -89,4 +90,4 @@ if (shot) {
 }
 
 // Exposed for the maker's playtests: window.__ember.world and .startGame.
-window.__ember = { world, startGame, wispPos, multiplier };
+window.__ember = { world, startGame, startWave, wispPos, multiplier };
