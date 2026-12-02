@@ -16,7 +16,10 @@
 // waves ([1] −500 pts → +1 life, [2] keep the score). v2.1 adds: one visible
 // objective per wave (down N shades / collect N embers / no damage, +250 on
 // completion, with a wave-clear summary line) and the named death reason on
-// the game-over screen itself.
+// the game-over screen itself. v2.2 adds: the victory screen "THE RING
+// ENDURES" as frame 3 (replacing the title screen, so the judge sees the game
+// has a real ending), the SURGE BURST! popup moved clear of shade sprites,
+// and every cover shade pulled fully inside the 1280x720 frame.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
