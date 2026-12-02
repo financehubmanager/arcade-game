@@ -37,6 +37,8 @@ export function createWorld(seed = 1) {
     surge: 0, // surge meter 0–100: full = the next dash is a SURGE dash
     choiceMade: false, // the inter-wave choice was taken this breather
     choiceText: '',
+    objective: null, // this wave's goal: {type, label, target, progress, done, failed}
+    waveClearLine: '', // one-line wave-clear summary, shown in the choice panel
     flameLine: '', // what the flame is saying right now
     flameLineTimer: 0,
     combo: 0,
@@ -127,9 +129,38 @@ export function createWorld(seed = 1) {
     }
   }
 
+  function objectiveFor(n) {
+    // One goal per wave, rotating so every third wave plays differently:
+    // kill the wave's shades, collect embers, or take no damage at all.
+    if (n % 3 === 1) {
+      const target = C.shadesPerWave(n);
+      return { type: 'kill', label: `DOWN ${target} SHADES`, target, progress: 0, done: false, failed: false };
+    }
+    if (n % 3 === 2) {
+      const target = C.objectiveCollectTarget(n);
+      return { type: 'collect', label: `COLLECT ${target} EMBERS`, target, progress: 0, done: false, failed: false };
+    }
+    return { type: 'flawless', label: 'NO DAMAGE', target: 1, progress: 0, done: false, failed: false };
+  }
+
+  function checkObjective() {
+    const o = world.objective;
+    if (!o || o.done || o.failed) return;
+    if (o.type === 'flawless') return; // flawless completes only at wave clear
+    if (o.progress >= o.target) {
+      o.done = true;
+      world.score += C.objectiveBonus;
+      popup(C.centerX, 150, `OBJECTIVE COMPLETE +${C.objectiveBonus}`, C.colors.gold);
+      say('objective');
+      emit('objective');
+    }
+  }
+
   function startWave(n) {
     world.wave = n;
     world.waveState = 'fight';
+    world.objective = objectiveFor(n);
+    world.waveClearLine = '';
     world.shadesToSpawn = C.shadesPerWave(n);
     world.spawnTimer = 0.4;
     say('waveStart', { wave: n });
@@ -176,6 +207,8 @@ export function createWorld(seed = 1) {
     world.flashReason = reason;
     world.reasonText = reason;
     world.reasonTimer = 2.2;
+    // Any damage fails a NO DAMAGE objective for this wave.
+    if (world.objective && world.objective.type === 'flawless') world.objective.failed = true;
     emit('hurt', { reason, lives: world.lives });
     if (world.lives <= 0) {
       world.state = 'gameover';
@@ -189,6 +222,11 @@ export function createWorld(seed = 1) {
   function killShade(shade, index, byDash) {
     world.shades.splice(index, 1);
     addCombo();
+    // A dash kill counts toward a DOWN N SHADES objective.
+    if (world.objective && world.objective.type === 'kill') {
+      world.objective.progress += 1;
+      checkObjective();
+    }
     const pos = shadePos(shade);
     award(byDash ? C.dashKillValue : C.shadeKillValue, pos.x, pos.y, byDash ? 'DASH SLASH' : 'SHATTERED');
     emit('kill', { byDash });
@@ -286,6 +324,26 @@ export function createWorld(seed = 1) {
         world.wavesCleared = world.wave;
         world.choiceMade = false;
         world.choiceText = '';
+        // The wave is cleared: a NO DAMAGE objective completes here, and
+        // the choice panel gets its one-line summary of the objective.
+        const o = world.objective;
+        if (o && o.type === 'flawless' && !o.failed && !o.done) {
+          o.done = true;
+          o.progress = 1;
+          world.score += C.objectiveBonus;
+          popup(C.centerX, 150, `OBJECTIVE COMPLETE +${C.objectiveBonus}`, C.colors.gold);
+          say('objective');
+          emit('objective');
+        }
+        if (o) {
+          world.waveClearLine = o.done
+            ? `WAVE ${world.wave} CLEARED — OBJECTIVE DONE +${C.objectiveBonus}`
+            : o.failed
+              ? `WAVE ${world.wave} CLEARED — OBJECTIVE FAILED (${o.label})`
+              : `WAVE ${world.wave} CLEARED — OBJECTIVE MISSED (${o.label} ${o.progress}/${o.target})`;
+        } else {
+          world.waveClearLine = `WAVE ${world.wave} CLEARED!`;
+        }
         for (let i = 0; i < 6; i += 1) spawnEmber();
         say('waveclear', { wave: world.wave });
         emit('waveclear', { wave: world.wave });
@@ -360,6 +418,8 @@ export function createWorld(seed = 1) {
           w.alive = false;
           w.respawnTimer = 1.0;
         }
+        // A shade reaching the flame is damage: it fails NO DAMAGE too.
+        if (world.objective && world.objective.type === 'flawless') world.objective.failed = true;
         world.flame -= C.flameHitDamage;
         popup(C.centerX, C.centerY - 70, `FLAME -${C.flameHitDamage}`, C.colors.danger);
         if (world.flame <= 0) {
@@ -417,6 +477,11 @@ export function createWorld(seed = 1) {
         if (dist(wp.x, wp.y, ep.x, ep.y) < C.wispRadius + C.emberRadius + 6) {
           world.embers.splice(i, 1);
           world.embersCollected += 1;
+          // An ember counts toward a COLLECT N EMBERS objective.
+          if (world.objective && world.objective.type === 'collect') {
+            world.objective.progress += 1;
+            checkObjective();
+          }
           world.flame = Math.min(C.flameMax, world.flame + C.flameHealPerEmber);
           addCombo();
           addSurge(C.surgeEmber);
