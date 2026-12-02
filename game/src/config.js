@@ -26,6 +26,25 @@ export const CONFIG = {
   // The flame at the centre. Its hearts ARE the lives.
   flameRadius: 46,
   startLives: 3,
+  maxLives: 4, // a fed flame can hold one extra heart
+  totalWaves: 10, // clear wave 10 and the ring endures: you win
+
+  // The flame's own health (0–100). A shade that reaches it burns the flame
+  // before it costs a life; embers feed it back. Visible as the FLAME gauge.
+  flameMax: 100,
+  flameHitDamage: 34,
+  flameHealPerEmber: 2,
+
+  // The inter-wave choice: feed the flame or bank the score.
+  feedCost: 500,
+
+  // SURGE: a meter filled by playing close to danger. Full = the next dash
+  // is a SURGE dash that shreds every shade in a wide ring.
+  surgeMax: 100,
+  surgeNearMiss: 12,
+  surgeDashKill: 20,
+  surgeEmber: 2,
+  surgeDashRadius: 140,
 
   // Shades spiral in from the edge toward the flame.
   shadeSpawnInterval: 1.15, // seconds at wave 1; shrinks per wave
@@ -54,7 +73,7 @@ export const CONFIG = {
 
   // Waves.
   shadesPerWave: (wave) => 6 + wave * 3,
-  waveBreather: 3.0, // seconds of ember shower between waves
+  waveBreather: 6.0, // seconds between waves: long enough to make the choice
 
   // Feel.
   hitInvulnerable: 1.4, // seconds of mercy after losing a life
