@@ -13,7 +13,10 @@
 // burn it before a life is lost), a SURGE meter filled by risky play (full =
 // a wide shredding SURGE dash), an ember counter, a 10-wave checklist with a
 // real win at wave 10, a talking flame, and a feed-vs-bank choice between
-// waves ([1] −500 pts → +1 life, [2] keep the score).
+// waves ([1] −500 pts → +1 life, [2] keep the score). v2.1 adds: one visible
+// objective per wave (down N shades / collect N embers / no damage, +250 on
+// completion, with a wave-clear summary line) and the named death reason on
+// the game-over screen itself.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
