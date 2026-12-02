@@ -69,6 +69,10 @@ export function createAudio() {
     nearMiss() { tone(880, 0.08, 'triangle', 0.12, 1320); },
     hurt() { tone(160, 0.35, 'sawtooth', 0.22, 55); noise(0.25, 0.18, 300); },
     wave() { tone(392, 0.14, 'triangle', 0.14); setTimeout(() => tone(523, 0.2, 'triangle', 0.14), 120); },
+    // The flame drinks: a warm rising chord when the player feeds it a life.
+    feed() { tone(523, 0.16, 'triangle', 0.16); setTimeout(() => tone(659, 0.22, 'triangle', 0.16), 110); setTimeout(() => tone(784, 0.3, 'triangle', 0.16), 220); },
+    // Surge ready: a bright rising sweep; the burst itself is a noise rush.
+    surge() { tone(660, 0.3, 'sawtooth', 0.1, 1320); noise(0.3, 0.16, 2200); },
     gameOver() {
       tone(330, 0.3, 'triangle', 0.16, 262);
       setTimeout(() => tone(262, 0.3, 'triangle', 0.16, 196), 260);
