@@ -43,7 +43,9 @@ if (shot) {
       else if (event.type === 'nearmiss') audio.nearMiss();
       else if (event.type === 'hurt') audio.hurt();
       else if (event.type === 'wave') audio.wave();
-      else if (event.type === 'gameover') {
+      else if (event.type === 'feed' || event.type === 'bank') audio.feed();
+      else if (event.type === 'surgeReady' || event.type === 'surge') audio.surge();
+      else if (event.type === 'gameover' || event.type === 'victory') {
         audio.gameOver();
         try {
           window.localStorage.setItem('ember-ring-best', String(world.best));
@@ -67,6 +69,9 @@ if (shot) {
       audio.unlock();
       startGame();
     } else if (world.state === 'gameover' && input.wasPressed('restart')) {
+      audio.unlock();
+      startGame();
+    } else if (world.state === 'victory' && input.wasPressed('restart')) {
       audio.unlock();
       startGame();
     } else if (world.state === 'playing' && input.wasPressed('confirm')) {
