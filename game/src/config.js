@@ -38,6 +38,13 @@ export const CONFIG = {
   // The inter-wave choice: feed the flame or bank the score.
   feedCost: 500,
 
+  // One objective per wave: a visible goal that pays +250 when done.
+  // Wave % 3 == 1: down N shades (N = the wave's whole shade count).
+  // Wave % 3 == 2: collect N embers (N = 4 + wave).
+  // Wave % 3 == 0: no damage at all for the whole wave.
+  objectiveBonus: 250,
+  objectiveCollectTarget: (wave) => 4 + wave,
+
   // SURGE: a meter filled by playing close to danger. Full = the next dash
   // is a SURGE dash that shreds every shade in a wide ring.
   surgeMax: 100,
