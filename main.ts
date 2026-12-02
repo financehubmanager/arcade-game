@@ -9,7 +9,11 @@
 // The game: EMBER RING. You are a wisp riding three orbit rings around a
 // central flame. Shades spiral in from the dark to kill it; catch embers,
 // near-miss the shades and dash through them for combo points. Three lives,
-// escalating waves, instant restart.
+// escalating waves, instant restart. v2 adds: a FLAME health gauge (shades
+// burn it before a life is lost), a SURGE meter filled by risky play (full =
+// a wide shredding SURGE dash), an ember counter, a 10-wave checklist with a
+// real win at wave 10, a talking flame, and a feed-vs-bank choice between
+// waves ([1] −500 pts → +1 life, [2] keep the score).
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
