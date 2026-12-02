@@ -307,3 +307,94 @@ headless, 14/14 PASS, 0 console error):**
 - Shot `3-start.jpg` (title): baris kontrol pertama sedikit bersinggungan
   dengan glow lidah api di tengah — teks tetap terbaca; bukan cacat
   pemblokir, dicatat apa adanya.
+
+---
+
+## 9. Putaran fixer 3 — v2.2 (untuk R3 / final)
+
+**Brief:** 4 perbaikan, tanpa scope-creep, selesai sebelum R3 cutoff 2 Des
+2026 21:00 WIB (bila R3 tidak terkejar, revisi tetap berguna untuk final
+3 Des 03:00 WIB). R2 v2.1: #172/5.768, skor 671.707 (67,2%).
+
+### 9.1 Perbaikan (semua terlihat di screenshot)
+
+1. **PRIORITAS UTAMA — layar kemenangan kini masuk frame (k1).** Shot BARU
+   `victory` di `game/src/shots.js` (`state='victory'`, wave 10,
+   `wavesCleared` 10, skor akhir 043210, `flameLine` "The ring endures —
+   dawn breaks!"; `drawVictory` sudah ada di `render.js` sejak v2, tidak
+   disentuh). Frame `3-start.jpg` (title screen — frame terlemah; pelajaran
+   lintas-game: cover harus momen klimaks, bukan frame awal) DIGANTI
+   `3-victory.jpg` (`?shot=victory&seed=1`); `shots.json` diperbarui,
+   `3-start.jpg` dihapus dari disk (dossier menolak >4 screenshot). Layar
+   kemenangan terbaca jelas di contact sheet 768×432: judul + skor akhir +
+   wave 10/10. Dua keputusan kecil saat staging: (a) wisp dipindah ke
+   kanan-bawah (angle 0.6, ring 2) agar tidak menabrak teks panel; (b) TIDAK
+   ada shade di frame victory — HUD harus membaca SHADES LEFT: 0 di game
+   yang sudah tamat (versi pertama menaruh 3 shade dan HUD membaca 3 —
+   diperbaiki sebelum commit).
+2. **C2 — popup "SURGE BURST!" tidak lagi menabrak shade (k4).** Shot
+   `surge`: popup x 880 → 840. Terverifikasi visual (crop zoom): celah jelas
+   antara tanda "!" dan glow shade pink di kanan.
+3. **C6 — tidak ada shade terpotong tepi bawah cover (k4).** Shot `surge`:
+   shade 75° r 385 → 355 (badan kini berakhir y≈719, di dalam frame 720)
+   dan 160° r 390 → 365. Terverifikasi visual (crop strip bawah y 620–720):
+   shade bawah-tengah kini utuh. BONUS — cek geometri otomatis 17 shade
+   menemukan SATU cacat lagi yang lolos dari v2.1: shade 275° r 360
+   terpotong tepi ATAS (pusat y≈1, badan setengah di luar frame) → r 360 →
+   335. Setelah perbaikan: 0/17 shade terpotong tepi mana pun.
+4. **C5 — hilang bersama frame start.** Baris kontrol yang menyinggung glow
+   api hanya ada di `3-start.jpg`; frame itu diganti victory. Diverifikasi:
+   tidak ada singgungan baris kontrol/glow di frame victory maupun di
+   1-surge / 2-choice / 4-end (keduanya terakhir byte-identik dengan v2.1).
+
+### 9.2 Prediksi jujur untuk mock judge (sim-judge dijalankan koordinator setelah tester — BUKAN tugas fixer)
+
+Duel yang harus dijalankan: **v2.2 vs v2.1 vs REF-SQUALL-LINE-#1**
+(final #1 flight game, 91,05%). Prediksi per kriteria (§40):
+
+- **k1 — MEMBAIK, satu-satunya lompatan nyata putaran ini.** v2.1 kalah
+  dari SQUALL LINE sebagian karena game kita tidak pernah menunjukkan ujung
+  (endless tanpa bukti tamat); v2.2 kini menunjukkan LENGKAP: skor di atas,
+  lives di sudut, wave 10/10, game over + skor akhir (4-end) DAN layar
+  kemenangan + skor akhir (3-victory). Prediksi: v2.2 MENANG vs v2.1 di k1
+  (margin kecil, +1,0 s.d. +2,0) — tapi TETAP KALAH vs SQUALL LINE di k1
+  (referensi menunjukkan kampanye 9 sorties/18 stages/3 storm fronts di SATU
+  cover; kita 10 wave + 1 objektif).
+- **k2 — TIDAK BERUBAH.** Tidak ada sistem baru v2.2 (sengaja: brief
+  melarang scope-creep). Prediksi: seri vs v2.1; kalah vs SQUALL LINE
+  (−4,0 seperti v2.1: "many interlocking systems" vs "a simpler arena loop").
+- **k3 — TIDAK BERUBAH secara mekanik, MEMBAIK tipis secara visual.**
+  Restart instan dari victory + alasan kematian tetap terverifikasi live;
+  cover yang bersih (C2/C6) adalah polish yang terlihat. Prediksi: seri vs
+  v2.1, kalah vs SQUALL LINE (cockpit feedback referensi jauh lebih padat).
+- **k4 — MEMBAIK tipis.** Tiga cacat baca hilang (C2, C6, C6b) + C5 hilang
+  bersama frame start; frame victory memberi variasi visual keempat yang
+  sebelumnya monoton (title). Prediksi: v2.2 MENANG tipis vs v2.1 (+0,5 s.d.
+  +1,0); tetap kalah vs SQUALL LINE ("distinctive dense flight-cockpit
+  look" vs "readable but more generic neon arena styling").
+- **k5 — TIDAK BERUBAH.** Struktur 10 file satu-tugas dipertahankan; v2.1
+  sudah MENANG k5 vs SQUALL LINE di call 1 (outline source jelas).
+- **Kesimpulan jujur:** v2.2 vs v2.1 — MENANG tipis (k1 + k4, margin total
+  diperkirakan +1,0 s.d. +2,0). v2.2 vs SQUALL LINE — TETAP KALAH
+  (diperkirakan −3,0 s.d. −4,0, terutama k2/k3), karena gapnya adalah
+  kepadatan sistem, bukan kebersihan frame. Yang TIDAK boleh diklaim:
+  kemenangan atas top rank, atau verdict 1,00 dari duel melawan versi lama
+  sendiri — itu kepercayaan palsu yang sudah 3× terbukti (RMH #673,
+  Physics tersaring, Lullock #1.262). Laporan sim-judge WAJIB menulis
+  margin vs top rank apa adanya.
+
+### 9.3 Hasil verifikasi (skrip `/tmp/ember-v22-test.mjs`, 11/11 PASS, 0 console error)
+
+- Staged victory: `state=victory score=43210 wave=10 wavesCleared=10
+  lives=2 flame=100 embers=73`, objektif DONE 36/36, flame line benar,
+  SHADES LEFT: 0. R restart dari staged victory N/A by design (shot staged
+  membeku, tanpa loop/input) — diuji live sebagai gantinya.
+- Live victory setelah wave 10 + R restart instan (≤600 ms → playing,
+  skor 0, lives 3, wave 1). Live play (skor bergerak) + 0 console error.
+- Dossier deterministik 2×: sha256 IDENTIK
+  `c9d066bd4d52b67e08788a17ddc8081e33e0fe036aeccf61c668ad39cbc4bec4`
+  (387.928 byte, 4 gambar, cover index 0).
+- Screenshot: 4 file 1280×720 (PIL), 53.107–73.132 B (cap 256 KiB).
+- Yang BELUM diverifikasi di sini: `makefun check` / bundle / submit,
+  sim-judge vs top rank (koordinator + tester); keseimbangan 10 wave
+  permainan panjang manusia.
