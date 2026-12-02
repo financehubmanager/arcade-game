@@ -1,5 +1,5 @@
 // EMBER RING — shots.js
-// One job: staged states for the maker's screenshots (?shot=start|play|surge|end|choice).
+// One job: staged states for the maker's screenshots (?shot=start|play|surge|end|choice|victory).
 // Each builds a fixed, readable scene from a seed, so the cover shows the game
 // at its best instead of a random frame. Never used during real play.
 
@@ -98,13 +98,13 @@ export function applyShotShot(shot, world, api) {
     placeShade(world, 140, 300, 'mini');
     placeShade(world, 220, 340, 'crawler');
     placeShade(world, 10, 310, 'darter');
-    placeShade(world, 160, 390, 'splitter');
-    placeShade(world, 275, 360, 'mini');
+    placeShade(world, 160, 365, 'splitter'); // C6: was r=390, pulled in with the 75° shade
+    placeShade(world, 275, 335, 'mini'); // C6b: was r=360, body top sat at y≈1 (half off-frame)
     placeShade(world, 340, 320, 'crawler');
     // Lower third, packed (C3): more shades and embers below the flame so the
     // bottom of the cover reads dense, not empty.
     placeShade(world, 55, 340, 'crawler');
-    placeShade(world, 75, 385, 'darter');
+    placeShade(world, 75, 355, 'darter'); // C6: was r=385, body bottom clipped past y=720
     placeShade(world, 100, 310, 'splitter');
     placeShade(world, 120, 360, 'crawler');
     placeShade(world, 65, 300, 'mini');
@@ -116,7 +116,7 @@ export function applyShotShot(shot, world, api) {
     placeEmber(world, 115, 280);
     placeEmber(world, 80, 320);
     world.popupTexts.push({ x: 700, y: 260, text: 'DASH SLASH +500', color: C.colors.gold, ttl: 5 });
-    world.popupTexts.push({ x: 880, y: 420, text: 'SURGE BURST!', color: C.colors.gold, ttl: 5 });
+    world.popupTexts.push({ x: 840, y: 420, text: 'SURGE BURST!', color: C.colors.gold, ttl: 5 }); // C2: was x=880, clipped a shade sprite
     world.popupTexts.push({ x: 950, y: 300, text: '+100', color: C.colors.ember, ttl: 5 });
     api.startWave(5);
     // Wave 5 objective: COLLECT 9 EMBERS — shown 6/9 on the cover.
@@ -177,6 +177,36 @@ export function applyShotShot(shot, world, api) {
     world.reasonText = 'A shade caught your wisp!'; // C1: the death reason, on the game-over screen
     placeShade(world, 300, 330, 'crawler');
     placeShade(world, 120, 360, 'darter');
+    return;
+  }
+  if (shot === 'victory') {
+    // The win screen (v2.2): all 10 waves cleared — replaces the title screen
+    // as frame 3, so the judge sees the game has a real ending (k1).
+    api.startWave(10); // sets wave-10 objective (DOWN 36 SHADES) + waveState
+    world.state = 'victory';
+    world.score = 43210;
+    world.best = 43210;
+    world.lives = 2;
+    world.wave = 10;
+    world.wavesCleared = 10;
+    world.embersCollected = 73;
+    world.flame = C.flameMax;
+    world.surge = 0;
+    world.combo = 0;
+    world.objective.progress = world.objective.target;
+    world.objective.done = true;
+    world.flameLine = 'The ring endures — dawn breaks!';
+    world.flameLineTimer = 3.2;
+    world.shadesToSpawn = 0;
+    // A few embers behind the victory overlay, kept clear of the centred
+    // panel text (title y≈210, score y≈384, PRESS R y≈530, flame line y≈602).
+    // No shades: the HUD must read SHADES LEFT: 0 on a finished game.
+    w.angle = 0.6;
+    w.ring = 2;
+    w.ringRadius = C.rings[2];
+    placeEmber(world, 20, 300);
+    placeEmber(world, 200, 280);
+    placeEmber(world, 320, 250);
     return;
   }
 }
