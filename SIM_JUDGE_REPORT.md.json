@@ -5,7 +5,7 @@
  "verdict": "WORTH SUBMIT (weak)",
  "win_rate": 0.5,
  "n_calls": 4,
- "total_tokens": 14770,
+ "total_tokens": 15619,
  "duels": [
   [
    "OLD",
@@ -25,31 +25,31 @@
        {
         "criterion": 1,
         "winner": "tie",
-        "note": "Both show a complete arcade loop with score, lives, wave number, and a game-over final score."
+        "note": "Both show a playable arcade loop with score, lives, wave, and a game-over final score."
        },
        {
         "criterion": 2,
         "winner": "A",
-        "note": "A shows more visible depth: embers, surge readiness, higher combo, wave-clear rewards, and extra-life feedback."
+        "note": "A visibly adds ember objectives, surge meter, combo multiplier, and wave-clear feedback, giving more risk/reward depth."
        },
        {
         "criterion": 3,
         "winner": "A",
-        "note": "Both advertise instant restart, but A gives clearer in-game feedback and death/wave-clear context."
+        "note": "A's HUD and overlays communicate surge readiness, objectives, and instant restart more clearly."
        },
        {
         "criterion": 4,
         "winner": "A",
-        "note": "A has a richer, more readable HUD and stronger visual feedback while keeping the same original flame-and-shades look."
+        "note": "Both share an original ember-and-shades look, but A's denser threat markers and HUD read more boldly."
        },
        {
         "criterion": 5,
         "winner": "A",
-        "note": "A's source is slightly more modular, with an extra speech module and clearer separation of game systems."
+        "note": "A's outline shows more modular separation, including speech and larger dedicated world/render/shots files."
        }
       ],
-      "reason": "A is the more complete and polished version of the same core game, with visibly deeper scoring and wave feedback; B is a leaner earlier build.",
-      "tokens": 3637
+      "reason": "A wins on visible depth: its screenshots show extra scoring systems, objectives, and clearer wave/surge feedback that B lacks, while both remain complete playable games.",
+      "tokens": 3182
      },
      {
       "order": [
@@ -68,32 +68,32 @@
        {
         "criterion": 2,
         "winner": "B",
-        "note": "B visibly adds embers, surge, wave-clear upgrades, and a higher combo ceiling, giving more depth."
+        "note": "B visibly adds ember collection, surge meter, richer combo scoring, and a clearer objective, giving more depth."
        },
        {
         "criterion": 3,
         "winner": "B",
-        "note": "B's HUD and tutorial communicate mechanics and restart state more clearly."
+        "note": "B's game over adds reached wave and best score, and its tutorial/restart presentation is clearer."
        },
        {
         "criterion": 4,
-        "winner": "B",
-        "note": "Both share an original ember-ring look, but B's extra effects and UI feel more polished."
+        "winner": "tie",
+        "note": "Both share the same original flame-and-ring look with readable high-contrast threats."
        },
        {
         "criterion": 5,
         "winner": "B",
-        "note": "B keeps the same clear file split and adds a dedicated speech module."
+        "note": "B's source is more cleanly split, including a separate speech module and judge report."
        }
       ],
-      "reason": "Both are complete playable arcade games, but B shows more visible depth and polish through embers, surge, wave-clear upgrades, and a richer HUD.",
-      "tokens": 3042
+      "reason": "B wins on visible depth: it keeps the complete arcade structure but adds ember objectives, surge mechanics, and richer scoring feedback, while A remains a simpler complete game.",
+      "tokens": 3421
      }
     ],
     "avg_margin": 3.0,
     "winner": "NEW",
     "n_calls": 2,
-    "total_tokens": 6679
+    "total_tokens": 6603
    }
   ],
   [
@@ -114,31 +114,31 @@
        {
         "criterion": 1,
         "winner": "A",
-        "note": "A shows explicit lives, wave number, score, and a final-score game over; B is complete but uses airframe/fuel rather than lives."
+        "note": "A shows the exact arcade checklist: score, lives, wave 5/10, and a game-over final score."
        },
        {
         "criterion": 2,
         "winner": "B",
-        "note": "B shows many interlocking systems and escalating mission goals, while A is a simpler arena loop."
+        "note": "B layers sorties, stages, storm fronts, refits, objectives, and risk/reward flight management far beyond A's simple collect-and-survive loop."
        },
        {
         "criterion": 3,
         "winner": "B",
-        "note": "B's cockpit feedback and mission flow read as much more polished; A is clean but simpler."
+        "note": "B's dense HUD, damage/fuel feedback, and mission-state screens show more polished moment-to-moment systems, though A advertises instant restart."
        },
        {
         "criterion": 4,
         "winner": "B",
-        "note": "B has a distinctive dense flight-cockpit look; A is readable but more generic neon arena styling."
+        "note": "B has a distinctive, detailed rescue-flight presentation; A's neon arena is clean but much simpler."
        },
        {
         "criterion": 5,
         "winner": "A",
-        "note": "A's outline splits the game into clear source modules; B has no source outline."
+        "note": "A's outline shows source split into clear named modules; B's source is withheld."
        }
       ],
-      "reason": "B's far greater depth, feedback, and visual density outweigh A's clearer arcade checklist and source structure.",
-      "tokens": 4776
+      "reason": "B is the much denser, more polished and original game, with layered flight-rescue systems and readable mission feedback. A only takes the basic arcade-completeness and source-structure criteria, but B wins depth, feel, and look by a wide margin.",
+      "tokens": 5289
      },
      {
       "order": [
@@ -147,42 +147,42 @@
       ],
       "winner": "REF-SQUALL-LINE-#1",
       "margin": 4,
-      "deciding_criterion": 1,
+      "deciding_criterion": 2,
       "per_criterion": [
        {
         "criterion": 1,
-        "winner": "A",
-        "note": "A shows a complete arcade flight run with score, sortie/stage, HUD, and end-of-run screens; B is a gardening management game without arcade score/lives/wave/game-over structure."
+        "winner": "tie",
+        "note": "Both show a complete arcade loop with score, wave/stage, and a final-score screen."
        },
        {
         "criterion": 2,
         "winner": "A",
-        "note": "A's objectives, refits, feats, and risk-scored flight systems suggest much more depth than B's readable but simpler plant-and-harvest loop."
+        "note": "A shows far more depth: flight systems, goals, refits, storm stages, and risk scoring versus B's simpler collect-and-dash arena."
        },
        {
         "criterion": 3,
         "winner": "A",
-        "note": "A's dense HUD and mission feedback make actions and failures legible; B is clean but less immediate and less feedback-rich."
+        "note": "A's dense HUD, instrument feedback, and polished screens communicate state and death causes more clearly."
        },
        {
         "criterion": 4,
         "winner": "A",
-        "note": "A has a distinctive storm-flight look with strong threat focus; B is pleasant but a more generic garden UI."
+        "note": "A has a distinctive painterly rescue-flight look; B is clean but a more generic neon arena."
        },
        {
         "criterion": 5,
         "winner": "B",
-        "note": "B's outline shows source split into clear modules by job; A's source is withheld."
+        "note": "B's outline shows source split into clear, purpose-named files; A's source is withheld."
        }
       ],
-      "reason": "A is a complete, dense, polished arcade flight game with visible score, stage, and end state, while B is a clean gardening game that is not arcade and has less depth and polish.",
-      "tokens": 3315
+      "reason": "A wins on the first substantive difference: its visible depth, polish, and original flight-rescue presentation far exceed B's simpler arena game, while B only clearly wins on source structure.",
+      "tokens": 3727
      }
     ],
     "avg_margin": -4.0,
     "winner": "REF-SQUALL-LINE-#1",
     "n_calls": 2,
-    "total_tokens": 8091
+    "total_tokens": 9016
    }
   ]
  ]
